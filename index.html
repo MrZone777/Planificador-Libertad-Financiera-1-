@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planificador de Libertad Financiera</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-content">
+      <div>
+        <h1>Planificador de Libertad Financiera</h1>
+        <p class="subtitle">Compara estrategias de pago de deudas: <strong>Bola de Nieve</strong> vs. <strong>Avalancha</strong></p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-demo" class="btn btn-secondary" type="button">Cargar ejemplo</button>
+        <button id="btn-clear" class="btn btn-danger-outline" type="button">Limpiar todo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Panel Izquierdo: Configuración y Deudas -->
+    <section class="panel input-panel">
+      <div class="card">
+        <h2>1. Presupuesto Extra Mensual</h2>
+        <p class="help-text">Monto adicional que puedes destinar cada mes por encima de los pagos mínimos.</p>
+        <div class="form-group extra-payment-group">
+          <label for="extra-payment">Pago extra mensual ($)</label>
+          <input type="number" id="extra-payment" min="0" step="10" value="200" placeholder="Ej. 200" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Agregar Nueva Deuda</h2>
+        <form id="debt-form" novalidate>
+          <div class="form-group">
+            <label for="debt-name">Nombre de la deuda</label>
+            <input type="text" id="debt-name" placeholder="Ej. Tarjeta Visa, Préstamo Auto" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="debt-balance">Saldo total ($)</label>
+              <input type="number" id="debt-balance" min="1" step="0.01" placeholder="Ej. 3500" required />
+            </div>
+            <div class="form-group">
+              <label for="debt-rate">Interés anual (%)</label>
+              <input type="number" id="debt-rate" min="0" max="200" step="0.1" placeholder="Ej. 18.5" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="debt-min">Pago mensual mínimo ($)</label>
+            <input type="number" id="debt-min" min="1" step="0.01" placeholder="Ej. 105" required />
+          </div>
+          <p id="form-error" class="error-msg" aria-live="polite"></p>
+          <button type="submit" class="btn btn-primary btn-block">+ Agregar Deuda</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header-flex">
+          <h2>Tus Deudas (<span id="debt-count">0</span>)</h2>
+          <span id="total-debt-badge" class="badge">Total: $0.00</span>
+        </div>
+        <div id="debt-list" class="debt-list">
+          <p class="empty-state">Aún no has agregado deudas. Añade una arriba o carga los datos de ejemplo.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel Derecho: Resultados, Gráfico y Tabla Comparativa -->
+    <section class="panel results-panel">
+      <!-- Tarjetas de Resumen -->
+      <div class="summary-grid">
+        <div class="card metric-card snowball-accent">
+          <span class="metric-tag">Método Bola de Nieve</span>
+          <p class="metric-desc">Menor saldo primero (impulso psicológico)</p>
+          <div class="metric-main" id="snowball-date">—</div>
+          <div class="metric-sub">
+            <span id="snowball-months">0 meses</span> · Interés: <strong id="snowball-interest">$0</strong>
+          </div>
+          <div class="metric-saved" id="snowball-saved">Ahorro vs. solo mínimos: $0</div>
+        </div>
+
+        <div class="card metric-card avalanche-accent">
+          <span class="metric-tag">Método Avalancha</span>
+          <p class="metric-desc">Mayor tasa de interés primero (óptimo matemático)</p>
+          <div class="metric-main" id="avalanche-date">—</div>
+          <div class="metric-sub">
+            <span id="avalanche-months">0 meses</span> · Interés: <strong id="avalanche-interest">$0</strong>
+          </div>
+          <div class="metric-saved" id="avalanche-saved">Ahorro vs. solo mínimos: $0</div>
+        </div>
+      </div>
+
+      <!-- Gráfico Canvas -->
+      <div class="card">
+        <div class="card-header-flex">
+          <h2>Evolución del Saldo Total en el Tiempo</h2>
+          <div class="legend">
+            <span class="legend-item"><i class="dot dot-baseline"></i> Solo mínimos</span>
+            <span class="legend-item"><i class="dot dot-snowball"></i> Bola de Nieve</span>
+            <span class="legend-item"><i class="dot dot-avalanche"></i> Avalancha</span>
+          </div>
+        </div>
+        <div class="canvas-wrapper">
+          <canvas id="payoff-chart" height="280"></canvas>
+        </div>
+      </div>
+
+      <!-- Tabla Comparativa -->
+      <div class="card">
+        <h2>Comparativa Detallada de Estrategias</h2>
+        <div class="table-responsive">
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th>Métrica</th>
+                <th>Solo Pagos Mínimos</th>
+                <th>Bola de Nieve</th>
+                <th>Avalancha</th>
+              </tr>
+            </thead>
+            <tbody id="comparison-tbody">
+              <tr>
+                <td>Mes estimado de liquidación</td>
+                <td id="tbl-base-date">—</td>
+                <td id="tbl-snow-date">—</td>
+                <td id="tbl-aval-date">—</td>
+              </tr>
+              <tr>
+                <td>Duración total</td>
+                <td id="tbl-base-months">—</td>
+                <td id="tbl-snow-months">—</td>
+                <td id="tbl-aval-months">—</td>
+              </tr>
+              <tr>
+                <td>Interés total pagado</td>
+                <td id="tbl-base-interest">—</td>
+                <td id="tbl-snow-interest">—</td>
+                <td id="tbl-aval-interest">—</td>
+              </tr>
+              <tr class="highlight-row">
+                <td>Interés total ahorrado</td>
+                <td>$0.00</td>
+                <td id="tbl-snow-saved">—</td>
+                <td id="tbl-aval-saved">—</td>
+              </tr>
+              <tr>
+                <td>Meses ahorrados</td>
+                <td>0 meses</td>
+                <td id="tbl-snow-months-saved">—</td>
+                <td id="tbl-aval-months-saved">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Cronograma de Liquidación por Deuda -->
+      <div class="card">
+        <div class="card-header-flex">
+          <h2>Orden y Fecha de Liquidación por Deuda</h2>
+          <div class="toggle-pills" role="tablist">
+            <button type="button" class="pill active" data-strategy="avalanche">Avalancha</button>
+            <button type="button" class="pill" data-strategy="snowball">Bola de Nieve</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th>Prioridad</th>
+                <th>Deuda</th>
+                <th>Saldo Inicial</th>
+                <th>Tasa Anual</th>
+                <th>Interés Pagado</th>
+                <th>Mes de Liquidación</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-tbody">
+              <tr>
+                <td colspan="6" class="empty-cell">Agrega deudas para visualizar el cronograma.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>Planificador de Libertad Financiera · Datos guardados localmente en tu navegador (<code>localStorage</code>).</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
